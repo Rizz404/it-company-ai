@@ -330,6 +330,18 @@ class SolutionConsultantChatTest extends TestCase
         $this->assertStringNotContainsString('+6281234', $prompt);
     }
 
+    public function test_the_consultant_knows_the_real_service_names_without_a_tool_call(): void
+    {
+        $this->company->serviceOfferings()->create(['name' => 'Hidden Item', 'slug' => 'hidden-item', 'category' => 'web', 'price' => 32000, 'prerequisites' => ['api_access'], 'tags' => ['secure'], 'is_active' => false]);
+        $this->fakeReply();
+
+        $this->postJson('/demo/solution_consultant/message', ['guest_token' => $this->startConversation(), 'message' => 'What do you offer?'])->assertOk();
+
+        $prompt = $this->systemPromptOfLastRequest();
+        $this->assertStringContainsString('Service offerings (use these names and slugs): Web Platform (web-platform)', $prompt);
+        $this->assertStringNotContainsString('Hidden Item', $prompt);
+    }
+
     public function test_unknown_items_and_invalid_scenes_are_not_trusted(): void
     {
         $this->fakeReply();
